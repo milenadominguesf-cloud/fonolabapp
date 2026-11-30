@@ -142,7 +142,7 @@ const DB = {
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = () => no(new Error('Falha ao carregar Supabase')); document.head.appendChild(s); });
     this.sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
     const { data } = await this.sb.auth.getSession(); this.user = data.session ? data.session.user : null;
-    this.sb.auth.onAuthStateChange((_e, s) => { this.user = s ? s.user : null; if (_e === 'PASSWORD_RECOVERY') setTimeout(recoveryModal, 800); });
+    this.sb.auth.onAuthStateChange((_e, s) => { const prev = this.user && this.user.id, nxt = s && s.user ? s.user.id : null; this.user = s ? s.user : null; if (prev && prev !== nxt && !window._saindo) { window._saindo = true; history.replaceState(null, '', location.pathname); setTimeout(() => location.reload(), 50); } if (_e === 'PASSWORD_RECOVERY') setTimeout(recoveryModal, 800); });
   },
   fromRow(t, r) { return Object.assign({}, r.data, { id: r.id, created_at: r.created_at, updated_at: r.updated_at }, ...(COLS[t] || []).map(c => ({ [c]: r[c] }))); },
   toRow(t, o) { const cols = COLS[t] || [], row = { id: o.id, data: {} }; Object.keys(o).forEach(k => { if (cols.includes(k)) row[k] = o[k]; else if (!['id', 'created_at', 'updated_at', 'user_id'].includes(k)) row.data[k] = o[k]; }); return row; },
@@ -2019,7 +2019,7 @@ async function route() {
   const a = window._after; window._after = null; a && a();
 }
 window.addEventListener('hashchange', route);
-async function doLogout() { S.isAdmin = false; await DB.logout(); go('#/'); route(); }
+async function doLogout() { S.isAdmin = false; try { if (window._caaFlush) await window._caaFlush(); } catch (e) { } window._saindo = true; await DB.logout(); if (DB.demo) { go('#/'); return route(); } history.replaceState(null, '', location.pathname); location.reload(); }
 
 /* ===== autenticação ===== */
 function viewAuth() {
