@@ -92,6 +92,7 @@ main{flex:1;padding:24px;max-width:1100px;min-width:0}
 .ablftabs .adltabs{margin:0}
 .chip.cz{background:#eceeed;color:var(--mut)}.admk{cursor:pointer}.admk.on{outline:2px solid var(--pri);outline-offset:-2px}.admt td{vertical-align:top}.admsec{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.admsec h3{margin:8px 0 6px;font-size:15px}
 #caalabw{position:fixed;z-index:20;display:none;flex-direction:column;background:var(--bg,#f7f7f2)}#caalabw .caabar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}#caalabw .caabar a.sb{text-decoration:none}#caalabw iframe{flex:1;width:100%;border:0;background:#fff}.caaph{height:60vh}@media print{#caalabw{display:none!important}}
+.navtag{font-size:10px;font-weight:600;letter-spacing:.3px;margin-left:auto;padding:1px 7px;border-radius:99px;border:1px solid currentColor;opacity:.65;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -1882,7 +1883,7 @@ const MENU = [['inicio', '', 'Página inicial'], ['pacientes', '', 'Pacientes'],
 /* ===== assinatura / acesso ===== */
 const hasAccess = x => !!S.isAdmin || (!!x && !x.bloqueado && ((x.status === 'active' && (!x.paid_until || new Date(x.paid_until) > Date.now())) || (x.status === 'trial' && !!x.trial_ends_at && new Date(x.trial_ends_at) > Date.now())));
 const diasRest = x => Math.max(0, Math.ceil((new Date(x.trial_ends_at) - Date.now()) / 864e5));
-const LIVRES = ['inicio', 'config', 'perfil'];
+const LIVRES = ['inicio', 'config', 'perfil', 'caalab'];
 function subBanner() {
   const x = S.sub; if (!x || S.isAdmin) return '';
   if (x.status === 'trial' && hasAccess(x)) return `<div class="trial"><span>🎁 Teste grátis: ${diasRest(x) === 1 ? 'resta 1 dia' : 'restam ' + diasRest(x) + ' dias'} (até ${fmtD(x.trial_ends_at)}).</span><a class="btn pri" href="#/perfil">Assinar agora</a></div>`;
@@ -2010,7 +2011,7 @@ function recoveryModal() {
 /* ===== CAA-LAB dentro do FONO-LAB (só administradora) ===== */
 NAVIC.caalab = '<svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M7 9h3M7 13h5M15 9h2v4h-2z"/></svg>';
 const CAALAB_URL = 'https://caa-lab.com.br';
-function vCaaLab() { if (!S.isAdmin) return vInicio(); return '<div class="caaph"></div>'; }
+function vCaaLab() { return '<div class="caaph"></div>'; }
 const caaFull = () => { try { return localStorage.getItem('fono:caafull') === '1'; } catch (e) { return !!window._caaFull; } };
 function caaLabPos() {
   const w = document.getElementById('caalabw'), m = document.querySelector('main'); if (!w || !m || w.style.display === 'none') return;
@@ -2024,7 +2025,7 @@ function caaLabShow(on) {
   if (!on) { if (w) w.style.display = 'none'; return; }
   if (!w) {
     w = document.createElement('div'); w.id = 'caalabw';
-    w.innerHTML = `<div class="caabar noprint"><b>CAA-LAB</b><span class="sm muted">Plataforma completa, aberta dentro do FONO-LAB · na primeira vez, entre com o seu login do CAA-LAB</span><span class="sp"></span><button class="sb" id="caafs" title="Mostrar ou ocultar o menu lateral do FONO-LAB"></button><button class="sb" id="caarl" title="Recarregar o CAA-LAB">↻ Recarregar</button><a class="sb" href="${CAALAB_URL}" target="_blank" rel="noopener">Abrir em nova aba ↗</a></div><iframe src="${CAALAB_URL}" title="CAA-LAB" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay; speaker-selection"></iframe>`;
+    w.innerHTML = `<div class="caabar noprint"><b>CAA-LAB</b><span class="sm muted">Assinatura própria, separada do FONO-LAB · entre com a sua conta do CAA-LAB ou crie uma</span><span class="sp"></span><button class="sb" id="caafs" title="Mostrar ou ocultar o menu lateral do FONO-LAB"></button><button class="sb" id="caarl" title="Recarregar o CAA-LAB">↻ Recarregar</button><a class="sb" href="${CAALAB_URL}" target="_blank" rel="noopener">Abrir em nova aba ↗</a></div><iframe src="${CAALAB_URL}" title="CAA-LAB" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay; speaker-selection"></iframe>`;
     document.body.appendChild(w);
     w.querySelector('#caarl').onclick = () => { const f = w.querySelector('iframe'); f.src = CAALAB_URL; };
     w.querySelector('#caafs').onclick = () => { const v = !caaFull(); window._caaFull = v; try { localStorage.setItem('fono:caafull', v ? '1' : '0'); } catch (e) { } caaLabPos(); };
@@ -2041,9 +2042,9 @@ async function route() {
   if (!DB.user) return viewAuth();
   const views = { inicio: vInicio, pacientes: vPacientes, agenda: vAgenda, avaliacoes: vAval, planejamento: vPlan, financeiro: vFin, recursos: vRecursos, config: vConfig, perfil: vPerfil, doc: vDoc, admin: vAdmin, caalab: vCaaLab };
   const body = (!hasAccess(S.sub) && !LIVRES.includes(r)) ? paywallHtml() : await (views[r] || vInicio)(parts.slice(1));
-  $('#root').innerHTML = `<div class="top noprint"><button onclick="$('nav').classList.toggle('open')">☰</button><img src="${LOGO.claro}" alt="" style="height:26px"><b style="color:var(--navy)">FONO-LAB</b></div><div id="app"><nav class="noprint"><div class="brand"><img src="${LOGO.escuro}" alt=""><div>FONO-LAB<small>Prontuário inteligente para fonoaudiólogos</small></div></div>${MENU.concat(S.isAdmin ? [['admin', '', 'Administração'], ['caalab', '', 'CAA-LAB']] : []).map(m => `<a href="#/${m[0]}" class="${m[0] === r || (r === 'doc' && m[0] === 'pacientes') ? 'on' : ''}" onclick="$('nav').classList.remove('open')">${NAVIC[m[0]]}${m[2]}</a>`).join('')}<div class="sp"></div>${DB.demo ? '<div class="chip w" style="margin:6px 10px">Modo demonstração</div>' : ''}<a onclick="doLogout()">${NAVIC.sair}Sair</a></nav><main ${r === 'doc' || r === 'caalab' ? 'style="max-width:none"' : ''}>${subBanner()}${body}</main></div>`;
+  $('#root').innerHTML = `<div class="top noprint"><button onclick="$('nav').classList.toggle('open')">☰</button><img src="${LOGO.claro}" alt="" style="height:26px"><b style="color:var(--navy)">FONO-LAB</b></div><div id="app"><nav class="noprint"><div class="brand"><img src="${LOGO.escuro}" alt=""><div>FONO-LAB<small>Prontuário inteligente para fonoaudiólogos</small></div></div>${MENU.concat([['caalab', '', 'CAA-LAB <span class="navtag">à parte</span>']], S.isAdmin ? [['admin', '', 'Administração']] : []).map(m => `<a href="#/${m[0]}" class="${m[0] === r || (r === 'doc' && m[0] === 'pacientes') ? 'on' : ''}" onclick="$('nav').classList.remove('open')">${NAVIC[m[0]]}${m[2]}</a>`).join('')}<div class="sp"></div>${DB.demo ? '<div class="chip w" style="margin:6px 10px">Modo demonstração</div>' : ''}<a onclick="doLogout()">${NAVIC.sair}Sair</a></nav><main ${r === 'doc' || r === 'caalab' ? 'style="max-width:none"' : ''}>${subBanner()}${body}</main></div>`;
   const a = window._after; window._after = null; a && a();
-  caaLabShow(r === 'caalab' && !!S.isAdmin);
+  caaLabShow(r === 'caalab');
 }
 window.addEventListener('hashchange', route);
 async function doLogout() { S.isAdmin = false; try { if (window._caaFlush) await window._caaFlush(); } catch (e) { } window._saindo = true; await DB.logout(); if (DB.demo) { go('#/'); return route(); } history.replaceState(null, '', location.pathname); location.reload(); }
@@ -2708,7 +2709,7 @@ function assinaturaHtml() {
 
 const PF_TABS = [['perfil', 'Meu perfil'], ['plano', 'Plano e assinatura']];
 async function vPerfil(p) {
-  return `<h1>Planos e Assinatura</h1>${assinaturaHtml()}`;
+  return `<h1>Planos e Assinatura</h1>${assinaturaHtml()}<div class="card caaplan"><div class="row" style="gap:14px;align-items:flex-start"><div class="sp"><h2 style="margin:0 0 4px">CAA-LAB · assinatura à parte</h2><p class="sm" style="margin:0">A assinatura do FONO-LAB dá acesso a toda a plataforma. O <b>CAA-LAB</b>, plataforma de inteligência clínica em Comunicação Aumentativa e Alternativa, é um recurso opcional com <b>conta e assinatura próprias</b>, contratadas direto no CAA-LAB. Ele abre aqui dentro, na aba <b>CAA-LAB</b> do menu.</p></div><button class="pri" onclick="go('#/caalab')">Abrir o CAA-LAB</button></div></div>`;
 }
 
 /* ===== início ===== */
